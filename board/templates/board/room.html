@@ -1,0 +1,312 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whiteboard - {{ room_name }}</title>
+    <link rel="stylesheet" href="{% static 'board/style.css' %}?v=15">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Top Bar -->
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <div class="logo">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="7" height="7" rx="2" fill="#00d9ff"/>
+                    <rect x="14" y="3" width="7" height="7" rx="2" fill="#4caf50"/>
+                    <rect x="3" y="14" width="7" height="7" rx="2" fill="#f44336"/>
+                    <rect x="14" y="14" width="7" height="7" rx="2" fill="#ff9800"/>
+                </svg>
+                <span class="project-name">Whiteboard</span>
+                <span class="room-id">{{ room_name }}</span>
+            </div>
+        </div>
+
+        <div class="top-bar-center">
+            <div class="active-users" id="active-users-container">
+                <!-- Active user avatars will be injected here -->
+            </div>
+        </div>
+
+        <div class="top-bar-right">
+            <button class="btn btn-secondary" id="invite-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                Invite Team
+            </button>
+            <button class="btn btn-primary" id="export-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Export
+            </button>
+            <div class="connection-status" id="connection-status">
+                <span class="status-dot"></span>
+                <span class="status-text">Disconnected</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Sidebar - Tools -->
+        <aside class="sidebar sidebar-left">
+            <div class="tool-section">
+                <span class="tool-section-title">Tools</span>
+                <div class="tool-grid">
+                    <button class="tool-btn active" data-tool="select" title="Select (V)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
+                        </svg>
+                        <span>Select</span>
+                    </button>
+                    <button class="tool-btn" data-tool="rectangle" title="Rectangle (R)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        </svg>
+                        <span>Rectangle</span>
+                    </button>
+                    <button class="tool-btn" data-tool="circle" title="Circle (C)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="9"/>
+                        </svg>
+                        <span>Circle</span>
+                    </button>
+                    <button class="tool-btn" data-tool="line" title="Line (L)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="5" y1="19" x2="19" y2="5"/>
+                        </svg>
+                        <span>Line</span>
+                    </button>
+                    <button class="tool-btn" data-tool="text" title="Text (T)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="4 7 4 4 20 4 20 7"/>
+                            <line x1="12" y1="4" x2="12" y2="20"/>
+                            <line x1="8" y1="20" x2="16" y2="20"/>
+                        </svg>
+                        <span>Text</span>
+                    </button>
+                    <button class="tool-btn" data-tool="freehand" title="Freehand (D)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+                            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+                            <path d="M2 2l7.586 7.586"/>
+                            <circle cx="11" cy="11" r="2"/>
+                        </svg>
+                        <span>Draw</span>
+                    </button>
+                    <button class="tool-btn" data-tool="sticky" title="Sticky Note (S)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="4" y="4" width="16" height="16" rx="2"/>
+                            <line x1="8" y1="8" x2="16" y2="8"/>
+                            <line x1="8" y1="12" x2="16" y2="12"/>
+                            <line x1="8" y1="16" x2="12" y2="16"/>
+                        </svg>
+                        <span>Sticky</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="tool-section">
+                <span class="tool-section-title">Style</span>
+                <div class="color-picker-container">
+                    <label>Stroke Color</label>
+                    <div class="color-options">
+                        <button class="color-swatch active" data-color="#000000" style="background: #000000;"></button>
+                        <button class="color-swatch" data-color="#f44336" style="background: #f44336;"></button>
+                        <button class="color-swatch" data-color="#ff9800" style="background: #ff9800;"></button>
+                        <button class="color-swatch" data-color="#4caf50" style="background: #4caf50;"></button>
+                        <button class="color-swatch" data-color="#00d9ff" style="background: #00d9ff;"></button>
+                        <button class="color-swatch" data-color="#2196f3" style="background: #2196f3;"></button>
+                        <button class="color-swatch" data-color="#9c27b0" style="background: #9c27b0;"></button>
+                        <button class="color-swatch" data-color="#ffffff" style="background: #ffffff; border: 1px solid #333;"></button>
+                    </div>
+                    <input type="color" id="color-picker" value="#000000">
+                </div>
+                <div class="stroke-width-container">
+                    <label>Stroke Width: <span id="stroke-width-value">2</span>px</label>
+                    <input type="range" id="stroke-width" min="1" max="20" value="2">
+                </div>
+            </div>
+
+            <div class="tool-section">
+                <span class="tool-section-title">Actions</span>
+                <div class="action-buttons">
+                    <button class="action-btn" id="undo-btn" title="Undo (Ctrl+Z)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="1 4 1 10 7 10"/>
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                        </svg>
+                        Undo
+                    </button>
+                    <button class="action-btn" id="clear-btn" title="Clear All">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
+                        Clear
+                    </button>
+                    <button class="action-btn" id="save-btn" title="Save Board">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                            <polyline points="17 21 17 13 7 13 7 21"/>
+                            <polyline points="7 3 7 8 15 8"/>
+                        </svg>
+                        Save
+                    </button>
+                    <button class="action-btn" id="load-btn" title="Load Board">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="12" y1="18" x2="12" y2="12"/>
+                            <line x1="9" y1="15" x2="15" y2="15"/>
+                        </svg>
+                        Load
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Canvas Area -->
+        <main class="canvas-container">
+            <canvas id="whiteboard"></canvas>
+            <div id="cursors-container"></div>
+        </main>
+
+        <!-- Right Sidebar - Team & Chat -->
+        <aside class="sidebar sidebar-right" id="sidebar-right">
+            <button class="sidebar-toggle" id="sidebar-toggle-btn" title="Toggle sidebar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+            </button>
+            <div class="sidebar-section">
+                <div class="sidebar-section-header">
+                    <span class="sidebar-section-title">Team Members</span>
+                    <span class="member-count" id="member-count">1 online</span>
+                </div>
+                <div class="team-members" id="team-members-container">
+                    <!-- Team members will be injected here -->
+                </div>
+            </div>
+
+            <div class="sidebar-section chat-section">
+                <div class="sidebar-section-header">
+                    <span class="sidebar-section-title">Live Chat</span>
+                </div>
+                <div class="chat-container" id="chat-container">
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="chat-message system">
+                            <span class="chat-time">Now</span>
+                            <span class="chat-text">Welcome to the whiteboard!</span>
+                        </div>
+                    </div>
+                    <div class="chat-input-container">
+                        <input type="text" id="chat-input" placeholder="Type a message..." class="chat-input">
+                        <button id="chat-send-btn" class="chat-send-btn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13"/>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Share/Invite Modal -->
+    <div id="share-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Invite Team Members</h2>
+                <button class="modal-close-btn" id="close-modal-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="modal-description">Share this link with your team to collaborate in real-time:</p>
+            <div class="share-link-container">
+                <input type="text" id="share-link" readonly>
+                <button class="btn btn-primary" id="copy-link-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    Copy Link
+                </button>
+            </div>
+            <div class="qr-code-container" id="qr-code-container">
+                <!-- QR code will be generated here -->
+            </div>
+            <p class="modal-description" style="text-align: center; margin-top: 12px; font-size: 12px;">Scan QR code to join on mobile</p>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="export-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Export Whiteboard</h2>
+                <button class="modal-close-btn" id="close-export-modal-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="modal-description">Choose your export format:</p>
+            <div class="export-options">
+                <button class="export-option" id="export-png">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <polyline points="21 15 16 10 5 21"/>
+                    </svg>
+                    <span>Export as PNG</span>
+                </button>
+                <button class="export-option" id="export-svg">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+                        <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+                    </svg>
+                    <span>Export as SVG</span>
+                </button>
+                <button class="export-option" id="export-pdf">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    <span>Export as PDF</span>
+                </button>
+                <button class="export-option" id="export-json">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <polyline points="16 18 22 12 16 6"/>
+                        <polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                    <span>Export as JSON</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="{% static 'board/whiteboard.js' %}?v=2026042606"></script>
+</body>
+</html>
