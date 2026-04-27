@@ -35,6 +35,7 @@ const state = {
     freehandPoints: [],
     // Sticky notes
     stickyNotes: new Map(),
+    role: null,
 };
 
 // Room name from URL
@@ -130,7 +131,15 @@ function drawGrid() {
 
 function connectWebSocket() {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws/board/${roomName}/`;
+    
+    const qs = new URLSearchParams({
+        session_id: state.clientId,
+        username: state.username,
+        color: state.userColor,
+        role: state.role
+    }).toString();
+    
+    const wsUrl = `${protocol}//${window.location.host}/ws/board/${roomName}/?${qs}`;
 
     state.ws = new WebSocket(wsUrl);
 
@@ -1304,6 +1313,18 @@ canvas.addEventListener('pointerdown', (e) => {
         return;
     }
 
+    if (state.currentTool === 'eraser') {
+        isDrawing = true;
+        const shape = findShapeAtPoint(pos.x, pos.y);
+        if (shape) {
+            state.shapes.delete(shape.shape_id);
+            state.shapeOrder = state.shapeOrder.filter(id => id !== shape.shape_id);
+            sendUndo(shape.shape_id);
+            redraw();
+        }
+        return;
+    }
+
     if (state.currentTool === 'freehand' || state.currentTool === 'draw') {
         isDrawing = true;
         state.freehandPoints = [pos];
@@ -1348,6 +1369,17 @@ canvas.addEventListener('pointermove', (e) => {
 
     // Only draw if pointer is pressed
     if (!isDrawing) return;
+
+    if (state.currentTool === 'eraser') {
+        const shape = findShapeAtPoint(pos.x, pos.y);
+        if (shape) {
+            state.shapes.delete(shape.shape_id);
+            state.shapeOrder = state.shapeOrder.filter(id => id !== shape.shape_id);
+            sendUndo(shape.shape_id);
+            redraw();
+        }
+        return;
+    }
 
     console.log('[Pointer] pointermove - drawing:', isDrawing, 'shape:', state.currentShapeId);
 
@@ -1412,6 +1444,11 @@ canvas.addEventListener('pointerup', (e) => {
 
     if (state.currentTool === 'select') {
         handleSelectMouseUp(pos);
+        return;
+    }
+
+    if (state.currentTool === 'eraser') {
+        isDrawing = false;
         return;
     }
 
@@ -1765,8 +1802,62 @@ if (sidebarLeft) {
 
 // ==================== Initialize ====================
 
+function initSession() {
+    const sessionInfo = JSON.parse(localStorage.getItem('wb_session'));
+    if (!sessionInfo) {
+        document.getElementById('auth-overlay').classList.remove('hidden');
+        
+        document.getElementById('btn-host').addEventListener('click', () => createSession('host'));
+        document.getElementById('btn-guest').addEventListener('click', () => createSession('guest'));
+    } else {
+        state.clientId = sessionInfo.sessionId;
+        state.username = sessionInfo.username;
+        state.userColor = sessionInfo.color;
+        state.role = sessionInfo.role;
+        
+        applyRoleConstraints();
+        connectWebSocket();
+    }
+}
+
+function createSession(role) {
+    const sessionId = `client_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const colors = ['#f44336', '#ff9800', '#4caf50', '#00d9ff', '#2196f3', '#9c27b0'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const username = (role === 'host' ? 'Host_' : 'Guest_') + Math.floor(Math.random() * 1000);
+    
+    const sessionInfo = { sessionId, username, color, role };
+    localStorage.setItem('wb_session', JSON.stringify(sessionInfo));
+    
+    state.clientId = sessionId;
+    state.username = username;
+    state.userColor = color;
+    state.role = role;
+    
+    document.getElementById('auth-overlay').classList.add('hidden');
+    
+    applyRoleConstraints();
+    connectWebSocket();
+}
+
+function applyRoleConstraints() {
+    if (state.role === 'guest') {
+        const saveBtn = document.getElementById('save-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const loadBtn = document.getElementById('load-btn');
+        if (saveBtn) saveBtn.style.display = 'none';
+        if (clearBtn) clearBtn.style.display = 'none';
+        if (loadBtn) loadBtn.style.display = 'none';
+    }
+}
+
+document.getElementById('logout-btn')?.addEventListener('click', () => {
+    localStorage.removeItem('wb_session');
+    window.location.reload();
+});
+
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
-connectWebSocket();
+initSession();
 
 console.log('[Whiteboard] Ready');

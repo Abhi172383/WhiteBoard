@@ -2,6 +2,7 @@ import json
 import logging
 import random
 import time
+from urllib.parse import parse_qs
 from channels.generic.websocket import AsyncWebsocketConsumer
 
 logger = logging.getLogger(__name__)
@@ -40,11 +41,14 @@ class WhiteboardConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.room_name = self.scope["url_route"]["kwargs"]["room_name"]
         self.room_group_name = f"whiteboard_{self.room_name}"
-        self.client_id = self.channel_name
 
-        # Generate random username and color
-        self.username = generate_username()
-        self.user_color = generate_user_color()
+        query_string = self.scope.get('query_string', b'').decode()
+        query_params = parse_qs(query_string)
+
+        self.client_id = query_params.get('session_id', [self.channel_name])[0]
+        self.username = query_params.get('username', [generate_username()])[0]
+        self.user_color = query_params.get('color', [generate_user_color()])[0]
+        self.role = query_params.get('role', ['guest'])[0]
 
         logger.info(f"Client connecting to room: {self.room_name}")
 
