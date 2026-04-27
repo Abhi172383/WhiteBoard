@@ -1273,3 +1273,19 @@ html, body {
         left: 64px;
     }
 }
+
+/* ==================== Auth Modal ==================== */
+.auth-content {
+    background: #18181b;
+    border: var(--border-thick);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 480px;
+    box-shadow: 16px 16px 0px 0px rgba(0, 0, 0, 1);
+}
+
+#auth-overlay.modal {
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}

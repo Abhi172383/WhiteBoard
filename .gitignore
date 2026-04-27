@@ -52,3 +52,7 @@ coverage.xml
 venv/
 env/
 ENV/
+
+# Custom ignored files
+SKILL.md
+skill.md
