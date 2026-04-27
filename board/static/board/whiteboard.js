@@ -1286,12 +1286,18 @@ canvas.addEventListener('pointerdown', (e) => {
     // Only handle left click / primary pointer
     if (e.button !== 0) return;
 
+    const pos = getMousePos(e);
+    console.log('[Pointer] pointerdown position:', pos);
+
+    // Text tool — handle BEFORE pointer capture so input overlay works
+    if (state.currentTool === 'text') {
+        showTextInput(pos.x, pos.y);
+        return;
+    }
+
     // Capture pointer for smooth tracking
     canvas.setPointerCapture(e.pointerId);
     currentPointerId = e.pointerId;
-
-    const pos = getMousePos(e);
-    console.log('[Pointer] pointerdown position:', pos);
 
     if (state.currentTool === 'select') {
         handleSelectMouseDown(pos);
@@ -1303,14 +1309,6 @@ canvas.addEventListener('pointerdown', (e) => {
         state.freehandPoints = [pos];
         state.currentShapeId = generateShapeId();
         console.log('[Pointer] Starting freehand draw, shapeId:', state.currentShapeId);
-        return;
-    }
-
-    if (state.currentTool === 'text') {
-        const text = prompt('Enter text:');
-        if (text) {
-            createStickyNote(pos.x, pos.y, text);
-        }
         return;
     }
 
@@ -1532,10 +1530,117 @@ canvas.addEventListener('pointerleave', (e) => {
     }
 });
 
+// ==================== Inline Text Input ====================
+
+let activeTextInput = null;
+
+function showTextInput(canvasX, canvasY) {
+    // Remove any existing text input
+    if (activeTextInput) {
+        commitTextInput();
+    }
+
+    // Get canvas position on page
+    const canvasRect = canvas.getBoundingClientRect();
+    const pageX = canvasRect.left + canvasX;
+    const pageY = canvasRect.top + canvasY;
+
+    // Calculate font size from stroke width
+    const fontSize = state.strokeWidth ? state.strokeWidth * 10 : 20;
+
+    // Create input element
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'canvas-text-input';
+    input.placeholder = 'Type here...';
+    input.style.cssText = `
+        position: fixed;
+        left: ${pageX}px;
+        top: ${pageY - fontSize}px;
+        font-size: ${fontSize}px;
+        color: ${state.currentColor};
+        font-family: Inter, Arial, sans-serif;
+        font-weight: 600;
+        background: rgba(0, 0, 0, 0.6);
+        border: 2px solid var(--neon-lime, #bef264);
+        border-radius: 6px;
+        padding: 6px 12px;
+        outline: none;
+        min-width: 200px;
+        z-index: 1000;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        caret-color: #bef264;
+    `;
+
+    // Store data for later
+    input._textX = canvasX;
+    input._textY = canvasY;
+    input._textColor = state.currentColor;
+    input._textStrokeWidth = state.strokeWidth;
+
+    // Commit on Enter
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            commitTextInput();
+        }
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelTextInput();
+        }
+    });
+
+    // Commit on click-away
+    input.addEventListener('blur', () => {
+        // Small delay to ensure we don't conflict with other click handlers
+        setTimeout(() => commitTextInput(), 100);
+    });
+
+    document.body.appendChild(input);
+    activeTextInput = input;
+
+    // Auto-focus
+    requestAnimationFrame(() => input.focus());
+}
+
+function commitTextInput() {
+    if (!activeTextInput) return;
+    const input = activeTextInput;
+    activeTextInput = null;
+
+    const text = input.value.trim();
+    if (text) {
+        const shapeId = generateShapeId();
+        const shape = {
+            shape_id: shapeId,
+            shape_type: 'text',
+            x: input._textX,
+            y: input._textY,
+            text: text,
+            color: input._textColor,
+            stroke_width: input._textStrokeWidth,
+        };
+        state.shapes.set(shapeId, shape);
+        state.shapeOrder.push(shapeId);
+        redraw();
+        sendDrawData(shape);
+        console.log('[Text] Created text shape:', shapeId, text);
+    }
+
+    input.remove();
+}
+
+function cancelTextInput() {
+    if (!activeTextInput) return;
+    const input = activeTextInput;
+    activeTextInput = null;
+    input.remove();
+}
+
 // ==================== Keyboard Shortcuts ====================
 
 document.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
 
     const key = e.key.toLowerCase();
 
@@ -1569,6 +1674,9 @@ document.addEventListener('keydown', (e) => {
         case 's':
             selectTool('sticky');
             break;
+        case ']':
+            toggleDrawer();
+            break;
         case 'delete':
         case 'backspace':
             if (state.selectedShapeId) {
@@ -1588,38 +1696,71 @@ function selectTool(tool) {
     });
 }
 
-// ==================== Sidebar Toggle ====================
+// ==================== Drawer Toggle ====================
 
 const sidebarRight = document.getElementById('sidebar-right');
 const sidebarLeft = document.querySelector('.sidebar-left');
-const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
 const canvasContainer = document.querySelector('.canvas-container');
+const drawerToggleBtn = document.getElementById('drawer-toggle-btn');
+const drawerCloseBtn = document.getElementById('drawer-close-btn');
+const drawerOverlay = document.getElementById('drawer-overlay');
 
-// Set initial sidebar states
-function updateCanvasMargins() {
-    if (sidebarLeft) {
-        canvasContainer.classList.add('with-left-sidebar');
-    }
-    if (sidebarRight && !sidebarRight.classList.contains('collapsed')) {
-        canvasContainer.classList.add('with-right-sidebar');
+// Drawer state
+let isDrawerOpen = false;
+
+function openDrawer() {
+    if (isDrawerOpen) return;
+    isDrawerOpen = true;
+    sidebarRight.classList.add('drawer-open');
+    drawerOverlay.classList.add('active');
+    drawerToggleBtn.classList.add('active');
+    // Resize canvas after transition
+    setTimeout(() => resizeCanvas(), 310);
+}
+
+function closeDrawer() {
+    if (!isDrawerOpen) return;
+    isDrawerOpen = false;
+    sidebarRight.classList.remove('drawer-open');
+    drawerOverlay.classList.remove('active');
+    drawerToggleBtn.classList.remove('active');
+    // Resize canvas after transition
+    setTimeout(() => resizeCanvas(), 310);
+}
+
+function toggleDrawer() {
+    if (isDrawerOpen) {
+        closeDrawer();
     } else {
-        canvasContainer.classList.remove('with-right-sidebar');
+        openDrawer();
     }
 }
 
-// Initialize margins
-updateCanvasMargins();
+// Toggle button in navbar
+if (drawerToggleBtn) {
+    drawerToggleBtn.addEventListener('click', toggleDrawer);
+}
 
-if (sidebarToggleBtn) {
-    sidebarToggleBtn.addEventListener('click', () => {
-        sidebarRight.classList.toggle('collapsed');
-        updateCanvasMargins();
+// Close button inside drawer
+if (drawerCloseBtn) {
+    drawerCloseBtn.addEventListener('click', closeDrawer);
+}
 
-        // Resize canvas after transition
-        setTimeout(() => {
-            resizeCanvas();
-        }, 300);
-    });
+// Overlay click to close
+if (drawerOverlay) {
+    drawerOverlay.addEventListener('click', closeDrawer);
+}
+
+// ESC key to close drawer
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isDrawerOpen) {
+        closeDrawer();
+    }
+});
+
+// Initialize canvas margins (left sidebar only, no right sidebar space reserved)
+if (sidebarLeft) {
+    canvasContainer.classList.add('with-left-sidebar');
 }
 
 // ==================== Initialize ====================

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Whiteboard - {{ room_name }}</title>
-    <link rel="stylesheet" href="{% static 'board/style.css' %}?v=15">
+    <link rel="stylesheet" href="{% static 'board/style.css' %}?v=16">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -49,6 +49,17 @@
                     <line x1="12" y1="15" x2="12" y2="3"/>
                 </svg>
                 Export
+            </button>
+            <button class="btn btn-drawer-toggle" id="drawer-toggle-btn" title="Toggle Team & Chat (])" aria-label="Toggle Team and Chat panel">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <svg class="drawer-toggle-chat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
             </button>
             <div class="connection-status" id="connection-status">
                 <span class="status-dot"></span>
@@ -183,12 +194,20 @@
         </main>
 
         <!-- Right Sidebar - Team & Chat -->
+        <!-- Drawer Overlay -->
+        <div class="drawer-overlay" id="drawer-overlay"></div>
+
+        <!-- Right Drawer (Team & Chat) -->
         <aside class="sidebar sidebar-right" id="sidebar-right">
-            <button class="sidebar-toggle" id="sidebar-toggle-btn" title="Toggle sidebar">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="15 18 9 12 15 6"/>
-                </svg>
-            </button>
+            <div class="drawer-header">
+                <span class="drawer-header-title">Team & Chat</span>
+                <button class="drawer-close-btn" id="drawer-close-btn" title="Close panel" aria-label="Close panel">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-header">
                     <span class="sidebar-section-title">Team Members</span>
@@ -307,6 +326,6 @@
     <div id="toast-container"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
-    <script src="{% static 'board/whiteboard.js' %}?v=2026042606"></script>
+    <script src="{% static 'board/whiteboard.js' %}?v=2026042702"></script>
 </body>
 </html>

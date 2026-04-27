@@ -282,56 +282,123 @@ html, body {
 }
 
 .sidebar-right {
+    position: fixed;
+    top: var(--header-height);
     right: 0;
+    bottom: 0;
     width: var(--sidebar-right-width);
     border-left: var(--border-thick);
-    z-index: 100;
-    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.5);
-    background: rgba(255, 255, 255, 0.1);
+    z-index: 500;
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.6);
+    background: linear-gradient(180deg, 
+        rgba(219, 39, 119, 0.85) 0%, 
+        rgba(245, 158, 11, 0.80) 100%
+    );
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-}
-
-.sidebar-right.collapsed {
     transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    will-change: transform;
+    overflow-y: auto;
 }
 
-.sidebar-toggle {
-    position: absolute;
-    top: 50%;
-    right: -48px;
-    transform: translateY(-50%);
-    width: 40px;
-    height: 40px;
-    background: #18181b;
-    border: var(--border-thin);
-    border-radius: 50%;
+.sidebar-right.drawer-open {
+    transform: translateX(0);
+}
+
+/* ==================== Drawer Overlay ==================== */
+.drawer-overlay {
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 490;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    cursor: pointer;
+}
+
+.drawer-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* ==================== Drawer Header ==================== */
+.drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.15);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.drawer-header-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--neon-lime);
+    text-shadow: 0 0 12px rgba(190, 242, 100, 0.3);
+}
+
+.drawer-close-btn {
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 34px;
+    height: 34px;
+    background: rgba(255, 255, 255, 0.06);
+    border: var(--border-thin);
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.7);
     cursor: pointer;
-    color: var(--neon-lime);
     transition: all 0.2s var(--bounce);
-    z-index: 101;
+}
+
+.drawer-close-btn:hover {
+    background: var(--neon-pink);
+    color: #000000;
+    transform: rotate(90deg) scale(1.05);
     box-shadow: var(--shadow-hard);
 }
 
-.sidebar-toggle:hover {
-    transform: translateY(-50%) scale(1.1);
+/* ==================== Drawer Toggle Button (Navbar) ==================== */
+.btn-drawer-toggle {
+    background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-mid) 100%);
+    color: #ffffff;
+    box-shadow: var(--shadow-hard);
+    position: relative;
+    padding: 10px 14px;
+    gap: 4px;
+}
+
+.btn-drawer-toggle:hover {
+    transform: translate(2px, 2px);
     box-shadow: var(--shadow-hover);
+    filter: brightness(1.15);
 }
 
-.sidebar-right.collapsed .sidebar-toggle {
-    right: auto;
-    left: -48px;
+.btn-drawer-toggle.active {
+    background: var(--neon-lime);
+    color: #000000;
+    box-shadow: 0 0 20px rgba(190, 242, 100, 0.4), var(--shadow-hard);
 }
 
-.sidebar-toggle svg {
-    transition: transform 0.3s var(--bounce);
-}
-
-.sidebar-right.collapsed .sidebar-toggle svg {
-    transform: rotate(180deg);
+.btn-drawer-toggle .drawer-toggle-chat-icon {
+    width: 14px;
+    height: 14px;
 }
 
 .sidebar-section {
@@ -572,26 +639,19 @@ html, body {
     position: absolute;
     top: 0;
     left: var(--sidebar-width);
-    right: var(--sidebar-right-width);
+    right: 0;
     bottom: 0;
     overflow: hidden;
     pointer-events: auto;
     z-index: 50;
-    transition: all 0.3s var(--bounce);
+    transition: right 0.3s var(--bounce);
 }
 
 .canvas-container.with-left-sidebar {
     left: var(--sidebar-width);
 }
 
-.canvas-container.with-right-sidebar {
-    right: var(--sidebar-right-width);
-}
 
-.canvas-container.full-width {
-    left: 0 !important;
-    right: 0 !important;
-}
 
 #whiteboard {
     position: absolute;
@@ -1164,4 +1224,52 @@ html, body {
 
 ::-webkit-scrollbar-thumb:hover {
     background: #ffffff;
+}
+
+/* ==================== Responsive Drawer ==================== */
+@media (max-width: 768px) {
+    .sidebar-right {
+        width: 100vw;
+    }
+
+    .btn-drawer-toggle span {
+        display: none;
+    }
+
+    .top-bar {
+        padding: 0 12px;
+    }
+
+    .btn {
+        padding: 10px 14px;
+        font-size: 0;
+    }
+
+    .btn svg {
+        font-size: initial;
+    }
+
+    .btn-drawer-toggle {
+        font-size: 0;
+    }
+
+    .sidebar-left {
+        width: 64px;
+    }
+
+    .sidebar-left .tool-btn span,
+    .sidebar-left .tool-section-title,
+    .sidebar-left .action-btn span,
+    .sidebar-left .color-picker-container label,
+    .sidebar-left .stroke-width-container label {
+        display: none;
+    }
+
+    .tool-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .canvas-container {
+        left: 64px;
+    }
 }
